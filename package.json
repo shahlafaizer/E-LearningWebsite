@@ -1,0 +1,29 @@
+{
+  "name": "elearning-finalyear-mern",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Professional MERN e-learning marketplace with auth, roles, checkout, course enrollment, learning access, and payment reports.",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm --workspace server run dev\" \"npm --workspace client run dev\"",
+    "client": "npm --workspace client run dev",
+    "server": "npm --workspace server run dev",
+    "build": "npm --workspace client run build",
+    "seed": "npm --workspace server run seed",
+    "start": "npm --workspace server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.6.3",
+    "morgan": "^1.10.1"
+  }
+}

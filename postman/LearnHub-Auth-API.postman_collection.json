@@ -1,0 +1,82 @@
+{
+  "info": {
+    "name": "LearnHub Auth API Tests",
+    "description": "Postman tests for LearnHub e-learning database connectivity, authentication, JWT protected routes, roles, course creation, and lecture creation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Health - API and Database",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Health returns 200', function () { pm.response.to.have.status(200); });", "const json = pm.response.json();", "pm.test('API status is ok', function () { pm.expect(json.status).to.eql('ok'); });", "pm.test('Database is connected', function () { pm.expect(json.database).to.eql('connected'); });"] } }],
+      "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] } }
+    },
+    {
+      "name": "02 Register Student",
+      "event": [
+        { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.environment.set('testEmail', 'student.' + Date.now() + '@learnhub.test');"] } },
+        { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Register returns 201', function () { pm.response.to.have.status(201); });", "const json = pm.response.json();", "pm.test('Registered role is student', function () { pm.expect(json.role).to.eql('student'); });", "pm.test('Token returned', function () { pm.expect(json.token).to.be.a('string').and.not.empty; });", "pm.environment.set('studentToken', json.token);", "pm.environment.set('studentId', json._id);"] } }
+      ],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman Student\",\n  \"email\": \"{{testEmail}}\",\n  \"phone\": \"+94 77 555 0101\",\n  \"password\": \"Student@123\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] } }
+    },
+    {
+      "name": "03 Login Student",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Student login returns 200', function () { pm.response.to.have.status(200); });", "const json = pm.response.json();", "pm.test('Role is student', function () { pm.expect(json.role).to.eql('student'); });", "pm.environment.set('studentToken', json.token);"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"Student@123\",\n  \"loginType\": \"student\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] } }
+    },
+    {
+      "name": "04 Login Instructor",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Instructor login returns 200', function () { pm.response.to.have.status(200); });", "const json = pm.response.json();", "pm.test('Role is instructor', function () { pm.expect(json.role).to.eql('instructor'); });", "pm.environment.set('instructorToken', json.token);"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"instructor@learnhub.com\",\n  \"password\": \"Instructor@123\",\n  \"loginType\": \"instructor\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] } }
+    },
+    {
+      "name": "05 Login Admin",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin login returns 200', function () { pm.response.to.have.status(200); });", "const json = pm.response.json();", "pm.test('Role is admin', function () { pm.expect(json.role).to.eql('admin'); });", "pm.environment.set('adminToken', json.token);"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@learnhub.com\",\n  \"password\": \"Admin@123\",\n  \"loginType\": \"admin\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] } }
+    },
+    {
+      "name": "06 Student Profile - Protected",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Profile returns 200', function () { pm.response.to.have.status(200); });", "const json = pm.response.json();", "pm.test('No password returned', function () { pm.expect(json.password).to.be.undefined; });", "pm.test('Role is student', function () { pm.expect(json.role).to.eql('student'); });"] } }],
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": { "raw": "{{baseUrl}}/auth/profile", "host": ["{{baseUrl}}"], "path": ["auth", "profile"] } }
+    },
+    {
+      "name": "07 Admin Users List - Allowed",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin users route returns 200', function () { pm.response.to.have.status(200); });", "pm.test('Response is array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"] } }],
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": { "raw": "{{baseUrl}}/users", "host": ["{{baseUrl}}"], "path": ["users"] } }
+    },
+    {
+      "name": "08 Admin Users List - Student Forbidden",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Student is forbidden', function () { pm.response.to.have.status(403); });"] } }],
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": { "raw": "{{baseUrl}}/users", "host": ["{{baseUrl}}"], "path": ["users"] } }
+    },
+    {
+      "name": "09 Student Cannot Use Admin Login",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Student admin login forbidden', function () { pm.response.to.have.status(403); });"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"Student@123\",\n  \"loginType\": \"admin\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] } }
+    },
+    {
+      "name": "10 Duplicate Register Rejected",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Duplicate returns 400', function () { pm.response.to.have.status(400); });"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Duplicate Student\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"Student@123\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] } }
+    },
+    {
+      "name": "11 Invalid Login Rejected",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Invalid login returns 401', function () { pm.response.to.have.status(401); });"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"student@learnhub.com\",\n  \"password\": \"wrong-password\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] } }
+    },
+    {
+      "name": "12 Invalid Token Rejected",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Invalid token returns 401', function () { pm.response.to.have.status(401); });"] } }],
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer invalid.token.value" }], "url": { "raw": "{{baseUrl}}/auth/profile", "host": ["{{baseUrl}}"], "path": ["auth", "profile"] } }
+    },
+    {
+      "name": "13 Create Course - Admin",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Course created', function () { pm.response.to.have.status(201); });", "const json = pm.response.json();", "pm.environment.set('courseId', json._id);", "pm.test('Course has title', function () { pm.expect(json.title).to.include('Postman'); });"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman API Course\",\n  \"description\": \"Course created from Postman test collection\",\n  \"category\": \"MERN Stack\",\n  \"price\": 1500,\n  \"duration\": \"4 Weeks\",\n  \"image\": \"https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=85\"\n}" }, "url": { "raw": "{{baseUrl}}/courses", "host": ["{{baseUrl}}"], "path": ["courses"] } }
+    },
+    {
+      "name": "14 Add Lecture - Admin",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Lecture added', function () { pm.response.to.have.status(201); });", "pm.test('Course has lectures', function () { pm.expect(pm.response.json().lessons.length).to.be.above(0); });"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Postman Lecture\",\n  \"description\": \"Lecture created from API test\",\n  \"fileUrl\": \"https://example.com/lecture.mp4\",\n  \"fileType\": \"video/mp4\"\n}" }, "url": { "raw": "{{baseUrl}}/courses/{{courseId}}/lectures", "host": ["{{baseUrl}}"], "path": ["courses", "{{courseId}}", "lectures"] } }
+    }
+  ]
+}
